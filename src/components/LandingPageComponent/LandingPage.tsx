@@ -1,223 +1,282 @@
-'use client'
-
 import { useRef } from "react";
-import { TextHighlight } from "../../assets/Animations/TextHighlight";
-import setupImage from '../../assets/images/SetupImage.png';
-import profileImage from '../../assets/images/profileImage.png'
-import { FaLocationArrow, FaDownload } from "react-icons/fa6";
-import resumePdf from '../../assets/pdf/Amrith Gold.pdf';
-
-import { scroller } from "react-scroll";
-import placeholderImage from "../../assets/images/broken-image-placeholder.jpg"
-import { CLEAR_ENTRANCE, MOTION_OK, SplitText, gsap, useGSAP } from "../../lib/gsap";
-
-const HIGHLIGHT_FROM = { backgroundSize: "0% 100%" };
-const HIGHLIGHT_TO = { backgroundSize: "100% 100%", ease: "power2.inOut" };
+import profileImage from "../../assets/images/profileImage.png";
+import setupImage from "../../assets/images/SetupImage.png";
+import resumePdf from "../../assets/pdf/Amrith Gold.pdf";
+import { CLEAR_ENTRANCE, MOTION_OK, SplitText, gsap, scrollToSection, useGSAP } from "../../lib/gsap";
+import { Button } from "../ui/Button";
+import { SectionHeader } from "../ui/SectionHeader";
+import { SpotlightNew } from "../ui/aceternity/SpotlightNew";
 
 export default function LandingPage() {
+    return (
+        <>
+            <Hero />
+            <Journey />
+        </>
+    );
+}
 
-    const heroRef = useRef<HTMLDivElement>(null);
+function Hero() {
+    const heroRef = useRef<HTMLElement>(null);
     const introRef = useRef<HTMLDivElement>(null);
     const titleRef = useRef<HTMLHeadingElement>(null);
-    const subtitleRef = useRef<HTMLHeadingElement>(null);
-    const buttonsRef = useRef<HTMLDivElement>(null);
-    const cardRef = useRef<HTMLDivElement>(null);
-    const journeyHeadingRef = useRef<HTMLHeadingElement>(null);
-    const journeyTextRef = useRef<HTMLParagraphElement>(null);
-    const taglineRef = useRef<HTMLDivElement>(null);
-    const profileRef = useRef<HTMLImageElement>(null);
+    const ledeRef = useRef<HTMLParagraphElement>(null);
+    const portraitRef = useRef<HTMLDivElement>(null);
+    const glowRef = useRef<HTMLDivElement>(null);
 
     useGSAP(() => {
+        const hero = heroRef.current;
         const intro = introRef.current;
         const title = titleRef.current;
-        const subtitle = subtitleRef.current;
-        const buttons = buttonsRef.current;
-        const card = cardRef.current;
-        const journeyHeading = journeyHeadingRef.current;
-        const journeyText = journeyTextRef.current;
-        const tagline = taglineRef.current;
-        const profile = profileRef.current;
-        if (!intro || !title || !subtitle || !buttons || !card || !journeyHeading || !journeyText || !tagline || !profile) return;
+        const lede = ledeRef.current;
+        const portrait = portraitRef.current;
+        if (!hero || !intro || !title || !lede || !portrait) return;
 
         const mm = gsap.matchMedia();
 
         mm.add(MOTION_OK, () => {
-            // Card unveils top to bottom, then its text rises line by line
-            const addCardReveal = (timeline: gsap.core.Timeline, start: number) => {
-                timeline
-                    .fromTo(card,
-                        { clipPath: "inset(0% 0% 100% 0% round 8px)" },
-                        { clipPath: "inset(0% 0% 0% 0% round 8px)", duration: 1, ease: "power3.inOut", clearProps: "clipPath" },
-                        start)
-                    .from(profile, { scale: 1.3, duration: 1.2, ease: "power3.out" }, start);
+            // The page mounts while the boot loader is still dissolving, so this starts right away.
+            // The title stays split: per-letter boxes drop kerning, so undoing it would visibly tighten the line.
+            const titleSplit = SplitText.create(title, { type: "lines,words,chars", mask: "lines" });
+            const ledeSplit = SplitText.create(lede, { type: "lines", mask: "lines" });
+            const photo = portrait.querySelector("img");
 
-                // The page can mount before the Inter web font has loaded. autoSplit re-measures the lines
-                // once fonts finish loading (or the width changes), so lines measured in the fallback font
-                // never wrap onto two rows. Each re-split swaps in a fresh tween at the same spot.
-                let linesTween: gsap.core.Tween | undefined;
-                return SplitText.create([journeyHeading, journeyText, tagline], {
-                    type: "lines",
-                    mask: "lines",
-                    autoSplit: true,
-                    onSplit: (self) => {
-                        // Each split line is its own block, so keep the paragraph's justified look while it animates
-                        if (getComputedStyle(journeyText).textAlign === "justify") {
-                            const paragraphLines = self.lines.filter((line) => journeyText.contains(line)) as HTMLElement[];
-                            paragraphLines.slice(0, -1).forEach((line) => { line.style.textAlignLast = "justify"; });
-                        }
+            gsap.timeline({ delay: 0.35, onComplete: () => ledeSplit.revert() })
+                .from(hero.querySelector(".gsap-eyebrow"), { y: 16, opacity: 0, duration: 0.6, ease: "power3.out", clearProps: CLEAR_ENTRANCE })
+                .from(titleSplit.chars, {
+                    yPercent: 110,
+                    opacity: 0,
+                    filter: "blur(8px)",
+                    duration: 0.8,
+                    ease: "power4.out",
+                    stagger: 0.014,
+                    clearProps: `${CLEAR_ENTRANCE},filter`,
+                }, 0.1)
+                .from(ledeSplit.lines, { yPercent: 100, opacity: 0, duration: 0.7, ease: "power3.out", stagger: 0.08 }, 0.75)
+                .from(hero.querySelectorAll(".gsap-cta > *"), {
+                    y: 20,
+                    scale: 0.94,
+                    opacity: 0,
+                    duration: 0.6,
+                    ease: "back.out(1.7)",
+                    stagger: 0.1,
+                    clearProps: CLEAR_ENTRANCE,
+                }, 1.0)
+                // portrait: wipes up from the bottom while the photo settles from a slight zoom
+                .fromTo(portrait,
+                    { clipPath: "inset(100% 0% 0% 0% round 20px)" },
+                    { clipPath: "inset(0% 0% 0% 0% round 20px)", duration: 1.2, ease: "power4.inOut", clearProps: "clipPath" },
+                    0.3)
+                .from(photo, { scale: 1.35, duration: 1.6, ease: "power3.out" }, 0.3)
+                .from(glowRef.current, { opacity: 0, scale: 0.6, duration: 1.4, ease: "power2.out" }, 0.6)
+                .from(hero.querySelector(".gsap-scroll-cue"), { opacity: 0, y: -10, duration: 0.6, ease: "power2.out" }, 1.5);
 
-                        if (linesTween) timeline.remove(linesTween);
-                        linesTween = gsap.from(self.lines, { yPercent: 110, opacity: 0, duration: 0.7, ease: "power3.out", stagger: 0.06 });
-                        timeline.add(linesTween, start + 0.4);
-                        // A late re-split lands mid-reveal or after it: render the new lines at the timeline's
-                        // current spot right away so lines already in view don't flash hidden for a frame
-                        const elapsed = timeline.time() - (start + 0.4);
-                        if (elapsed > 0) linesTween.render(Math.min(elapsed, linesTween.totalDuration()), true, true);
-                    },
-                });
-            };
-
-            // Intro: this page mounts as the loader starts to dissolve, so the timeline starts right away.
-            // The title stays split afterwards: per-letter boxes drop kerning, so undoing it would visibly
-            // tighten the line. Word and line splits are undone once everything has landed.
-            const titleSplit = SplitText.create(title, { type: "words,chars", mask: "chars" });
-            const subtitleSplit = SplitText.create(subtitle, { type: "words", mask: "words" });
-            const splits = [subtitleSplit];
-
-            const timeline = gsap.timeline({ onComplete: () => splits.forEach((split) => split.revert()) });
-            timeline
-                .from(titleSplit.chars, { yPercent: 100, opacity: 0, filter: "blur(8px)", duration: 0.7, ease: "power3.out", stagger: 0.018, clearProps: `${CLEAR_ENTRANCE},filter` }, 0.5)
-                .fromTo(title.querySelectorAll(".gsap-highlight"), HIGHLIGHT_FROM, { ...HIGHLIGHT_TO, duration: 0.8 }, 1.45)
-                .from(subtitleSplit.words, { yPercent: 100, opacity: 0, duration: 0.6, ease: "power3.out", stagger: 0.05 }, 1.5)
-                .fromTo(subtitle.querySelectorAll(".gsap-highlight"), HIGHLIGHT_FROM, { ...HIGHLIGHT_TO, duration: 0.5, stagger: 0.2 }, 2.1)
-                .from(buttons.children, { y: 24, scale: 0.92, opacity: 0, duration: 0.6, ease: "back.out(1.7)", stagger: 0.1, clearProps: CLEAR_ENTRANCE }, 2.2);
-
-            // The photo stays slightly enlarged so the parallax shift never shows its edges
-            gsap.set(profile, { scale: 1.12 });
-
-            if (card.getBoundingClientRect().top < window.innerHeight * 0.85) {
-                splits.push(addCardReveal(timeline, 2.5));
-            } else {
-                const cardTimeline = gsap.timeline({
-                    scrollTrigger: { trigger: card, start: "top 85%", once: true },
-                    onComplete: () => cardSplit.revert(),
-                });
-                const cardSplit = addCardReveal(cardTimeline, 0);
-            }
-
-            // Parallax while the card crosses the screen
-            const parallax = { trigger: card, start: "top bottom", end: "bottom top", scrub: true };
-            gsap.fromTo(card, { backgroundPosition: "50% 20%" }, { backgroundPosition: "50% 80%", ease: "none", scrollTrigger: parallax });
-            gsap.fromTo(profile, { yPercent: 6 }, { yPercent: -6, ease: "none", scrollTrigger: { ...parallax } });
+            // Scroll away: the photo drifts slower than the page and the intro lifts off and fades
+            gsap.to(photo, {
+                yPercent: 8,
+                ease: "none",
+                scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true },
+            });
+            gsap.to(hero.querySelector(".gsap-scroll-cue"), {
+                opacity: 0,
+                ease: "none",
+                scrollTrigger: { trigger: hero, start: "top top", end: "+=160", scrub: true },
+            });
         });
 
-        // Desktop: the intro text drifts up and fades as you scroll away
-        mm.add(`(min-width: 1024px) and ${MOTION_OK}`, () => {
+        // Desktop pointer: the portrait tilts toward the cursor and the backdrop glow follows it
+        mm.add(`(min-width: 1024px) and (hover: hover) and ${MOTION_OK}`, () => {
+            gsap.set(portrait, { transformPerspective: 900 });
+            const rotX = gsap.quickTo(portrait, "rotationX", { duration: 0.8, ease: "power3.out" });
+            const rotY = gsap.quickTo(portrait, "rotationY", { duration: 0.8, ease: "power3.out" });
+            const glow = hero.querySelector(".gsap-pointer-glow");
+            const glowX = gsap.quickTo(glow, "x", { duration: 1.2, ease: "power3.out" });
+            const glowY = gsap.quickTo(glow, "y", { duration: 1.2, ease: "power3.out" });
+
+            const onMove = (event: PointerEvent) => {
+                const rect = hero.getBoundingClientRect();
+                const px = (event.clientX - rect.left) / rect.width - 0.5;
+                const py = (event.clientY - rect.top) / rect.height - 0.5;
+                rotY(px * 10);
+                rotX(-py * 8);
+                glowX(event.clientX - rect.left);
+                glowY(event.clientY - rect.top);
+            };
+            const onLeave = () => {
+                rotX(0);
+                rotY(0);
+            };
+            hero.addEventListener("pointermove", onMove);
+            hero.addEventListener("pointerleave", onLeave);
+
             gsap.to(intro, {
-                y: -120,
-                opacity: 0.2,
+                y: -80,
+                opacity: 0.25,
                 ease: "none",
-                scrollTrigger: { trigger: heroRef.current, start: "top top", end: "+=500", scrub: true },
+                scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true },
             });
+
+            return () => {
+                hero.removeEventListener("pointermove", onMove);
+                hero.removeEventListener("pointerleave", onLeave);
+            };
         });
     }, { scope: heroRef });
 
-    const handleResumeDownload = () => {
-        window.open(resumePdf, '_blank');
-    }
-
-    const scrollToDiv = () => {
-        scroller.scrollTo("contact", {
-            duration: 800,
-            delay: 0,
-            smooth: "easeInOutQuart",
-        });
-    };
-
     return (
-        <>
-            <div ref={heroRef} className="pt-20">
-                <div className="max-w-6xl w-full mx-auto px-4 flex justify-center relative z-10">
-                    <div ref={introRef} className="flex flex-col items-center justify-center w-full">
-                        <h1 ref={titleRef} className="text-3xl md:text-6xl text-blue-100 !leading-snug text-center mx-auto font-[900]">
-                            Hi, I'm Amrith Gold, a Self Taught
-                            <br />
-                            <TextHighlight>
-                                Software Developer
-                            </TextHighlight>
-                        </h1>
+        <section ref={heroRef} id="top" className="relative isolate overflow-hidden pt-[var(--nav-height)]">
+            {/* ambient backdrop: faint grid, Aceternity spotlight beams, a slow drifting glow and one that trails the pointer */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+                <div className="absolute inset-0 bg-grid-ink-600 opacity-[0.22] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_30%,#000_30%,transparent_75%)]" />
+                <div className="absolute -left-40 top-1/4 h-[30rem] w-[30rem] animate-[drift_20s_ease-in-out_infinite] rounded-full bg-violet-700/20 blur-[120px]" />
+                <SpotlightNew />
+                <div className="gsap-pointer-glow absolute left-0 top-0 hidden h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-300/10 blur-[90px] lg:block" />
+            </div>
 
-                        <div className="my-4 flex justify-center">
-                            <h6 ref={subtitleRef} className="text-center !leading-7 md:!leading-10 font-semibold text-2 lg:text-3xl max-w-xl  text-blue-100 ">
-                                Based in Tamil Nadu, India,
-                                <br />
-                                Specialized in <TextHighlight>React</TextHighlight> and{" "}
-                                <TextHighlight>Node.js</TextHighlight>
-                            </h6>
-                        </div>
+            <div className="container-page grid items-center gap-12 pb-20 pt-12 md:pb-28 md:pt-20 lg:min-h-[calc(100svh-var(--nav-height))] lg:grid-cols-[1.3fr_0.7fr] lg:gap-14 lg:py-16">
+                <div ref={introRef}>
+                    <p className="gsap-eyebrow flex items-center gap-3 text-label-s uppercase text-fg-accent">
+                        <span className="relative flex h-2.5 w-2.5">
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-violet-300 opacity-60" />
+                            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-violet-300" />
+                        </span>
+                        Software developer · Tamil Nadu, India
+                    </p>
 
-                        <div ref={buttonsRef} className="flex items-center gap-3 mt-5">
-                            <button
-                                className='cursor-pointer relative inline-flex shrink-0 h-12 md:w-60 overflow-hidden rounded-lg p-[2px] focus:outline-none text-lg'
-                                onClick={() => scrollToDiv()}
-                            >
-                                <span className="absolute inset-[-1000%] animate-[spin_2s_linear_infinite] bg-[conic-gradient(from_90deg_at_50%_50%,#E2CBFF_0%,#393BB2_50%,#E2CBFF_100%)]" />
-                                <span className='relative inline-flex h-full w-full items-center justify-center rounded-md bg-slate-950 px-3 font-medium text-white gap-2'>
-                                    Say Hi
-                                    <FaLocationArrow />
-                                </span>
-                            </button>
-                            <button
-                                className='relative inline-flex shrink-0 h-12 md:w-60 overflow-hidden rounded-lg p-[2px] focus:outline-none text-lg'
-                                onClick={() => handleResumeDownload()}
-                            >
-                                <span className="absolute inset-[-1000%] animate-[spin_2s_linear_infinite] bg-[conic-gradient(from_90deg_at_50%_50%,#E2CBFF_0%,#393BB2_50%,#E2CBFF_100%)]" />
-                                <span className='relative inline-flex h-full w-full cursor-pointer items-center justify-center rounded-md bg-slate-950 px-3 font-medium text-white gap-2'>
-                                    Resume
-                                    <FaDownload />
-                                </span>
-                            </button>
-                        </div>
+                    <h1
+                        ref={titleRef}
+                        className="mt-6 text-[2.5rem] font-black leading-[1.06] tracking-[-0.02em] text-fg sm:text-display-l lg:text-[4rem] xl:text-display-xl"
+                    >
+                        Hi, I'm Amrith Gold&nbsp;—
+                        <br />
+                        a self-taught
+                        <br />
+                        <span className="text-violet-300">software developer.</span>
+                    </h1>
+
+                    <p ref={ledeRef} className="mt-7 max-w-[34rem] text-body-l text-fg-muted">
+                        Specialised in React and Node.js. Self-taught since 2022 — no mentor, no formal course — and now
+                        building software independently, end to end.
+                    </p>
+
+                    <div className="gsap-cta mt-9 flex flex-col gap-3 sm:flex-row">
+                        <Button magnetic onClick={() => scrollToSection("contact")}>
+                            Say Hi
+                            <span aria-hidden="true" className="transition-transform duration-300 group-hover/button:translate-x-1">→</span>
+                        </Button>
+                        <Button magnetic variant="secondary" href={resumePdf} target="_blank" rel="noreferrer">
+                            Download résumé
+                        </Button>
                     </div>
                 </div>
-                <div className="max-w-6xl w-full mx-auto px-4 mt-12 lg:mt-16 z-20 relative">
-                    <div ref={cardRef} className="p-0 py-10 md:p-14 rounded-lg"
-                        style={{
-                            background: `linear-gradient(90deg, rgba(4,7,29,0.85) 0%, rgba(12,14,35,0.80) 100%), url(${setupImage})`,
-                            backgroundSize: "cover",
-                            backgroundPosition: "center",
-                            backgroundRepeat: "no-repeat",
-                        }}
+
+                <div className="relative mx-auto w-full max-w-[24rem] lg:mr-0">
+                    <div
+                        ref={glowRef}
+                        aria-hidden="true"
+                        className="absolute inset-6 -z-10 rounded-[2rem] bg-gradient-to-br from-violet-300/50 via-violet-500/30 to-violet-700/40 blur-3xl"
+                    />
+                    <div
+                        ref={portraitRef}
+                        className="relative aspect-[4/5] overflow-hidden rounded-token-lg border border-white/10 bg-raised shadow-lifted will-change-transform"
                     >
-                        <div className="flex gap-8 flex-wrap lg:flex-nowrap lg:gap-16 overflow-hidden">
-                            <div className="order-2 lg:order-1 w-full lg:w-[70%]">
-                                <h2 ref={journeyHeadingRef} className="font-bold text-3xl z-20 uppercase mb-5 text-purple-300">
-                                    My Journey
-                                </h2>
-                                <p ref={journeyTextRef} className="text-blue-100 text-normal sm:text-lg sm:text-justify">
-                                    My journey began in 2022 when I decided to become a software developer, starting on my own without any teacher or mentor. At that time, I had no prior knowledge of programming. I took the initiative to learn something new, and it turned out to be an incredible journey. I have learned extensively from online resources without taking any formal courses. Now, I specialize in React and Node.js and am capable of creating software independently.
-                                </p>
-                                <div ref={taglineRef} className="text-white italic font-semibold text-xl mt-5 uppercase animate-pulse">
-                                    Persistence drives <span className="text-purple-300">success.</span>
-                                </div>
-                            </div>
-                            <div className="flex justify-center order-1 lg:order-2 w-full lg:w-[27%]">
-                                {/* clips the photo while it scales in and shifts with the parallax */}
-                                <div className="h-fit overflow-hidden rounded-lg">
-                                    <img
-                                        ref={profileRef}
-                                        src={profileImage}
-                                        alt={placeholderImage}
-                                        width={300}
-                                        height={800}
-                                        className="rounded-lg aspect-square overflow-hidden"
-                                    />
-                                </div>
-                            </div>
-                        </div>
+                        <img
+                            src={profileImage}
+                            alt="Portrait of Amrith Gold"
+                            width={640}
+                            height={800}
+                            {...{ fetchpriority: "high" }}
+                            className="h-full w-full scale-110 object-cover"
+                        />
+                        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-ink-900/40 via-transparent to-transparent" />
                     </div>
                 </div>
             </div>
-        </>
-    )
-};
+
+            <button
+                type="button"
+                onClick={() => scrollToSection("journey")}
+                className="gsap-scroll-cue absolute bottom-8 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-3 text-label-s uppercase text-fg-muted transition-colors hover:text-fg lg:flex"
+            >
+                Scroll
+                <span className="relative block h-10 w-px overflow-hidden bg-line-subtle">
+                    <span className="absolute inset-x-0 top-0 block h-1/2 animate-[scrollcue_1.8s_cubic-bezier(0.65,0,0.35,1)_infinite] bg-violet-300" />
+                </span>
+            </button>
+        </section>
+    );
+}
+
+function Journey() {
+    const sectionRef = useRef<HTMLElement>(null);
+    const storyRef = useRef<HTMLParagraphElement>(null);
+    const photoRef = useRef<HTMLDivElement>(null);
+
+    useGSAP(() => {
+        const story = storyRef.current;
+        const photo = photoRef.current;
+        if (!story || !photo) return;
+
+        gsap.matchMedia().add(MOTION_OK, () => {
+            // Words light up as you read down the paragraph, scrubbed to scroll
+            const split = SplitText.create(story, { type: "words", autoSplit: true });
+            gsap.fromTo(split.words, { opacity: 0.18 }, {
+                opacity: 1,
+                ease: "none",
+                stagger: 0.1,
+                scrollTrigger: { trigger: story, start: "top 80%", end: "bottom 45%", scrub: 0.6 },
+            });
+
+            // Photo unveils from the centre outwards, then drifts inside its frame while it crosses the screen
+            const image = photo.querySelector("img");
+            gsap.fromTo(photo,
+                { clipPath: "inset(12% 8% 12% 8% round 20px)" },
+                {
+                    clipPath: "inset(0% 0% 0% 0% round 20px)",
+                    ease: "none",
+                    scrollTrigger: { trigger: photo, start: "top 95%", end: "top 45%", scrub: 0.6 },
+                });
+            gsap.fromTo(image, { yPercent: -8 }, {
+                yPercent: 8,
+                ease: "none",
+                scrollTrigger: { trigger: photo, start: "top bottom", end: "bottom top", scrub: true },
+            });
+        });
+    }, { scope: sectionRef });
+
+    return (
+        <section ref={sectionRef} id="journey" className="section">
+            <div className="container-page grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+                <div className="lg:sticky lg:top-28 lg:self-start">
+                    <SectionHeader index="01" eyebrow="My journey" title="Persistence drives success." />
+                </div>
+
+                <div>
+                    <p ref={storyRef} className="text-body-l text-fg-body md:text-[1.25rem] md:leading-[1.65]">
+                        My journey began in 2022 when I decided to become a software developer, starting on my own without any
+                        teacher or mentor. At that time, I had no prior knowledge of programming. I took the initiative to learn
+                        something new, and it turned out to be an incredible journey. I have learned extensively from online
+                        resources without taking any formal courses. Now, I specialize in React and Node.js and am capable of
+                        creating software independently.
+                    </p>
+
+                    <div
+                        ref={photoRef}
+                        className="relative mt-12 aspect-[16/9] overflow-hidden rounded-token-lg border border-line-subtle bg-raised"
+                    >
+                        <img
+                            src={setupImage}
+                            alt="Amrith's desk setup: two monitors full of code, a laptop and a backlit keyboard"
+                            width={1280}
+                            height={720}
+                            loading="lazy"
+                            decoding="async"
+                            className="photo-cool absolute inset-x-0 -top-[8%] h-[116%] w-full object-cover"
+                        />
+                        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-tr from-violet-700/25 via-transparent to-transparent mix-blend-color" />
+                    </div>
+                </div>
+            </div>
+        </section>
+    );
+}

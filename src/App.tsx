@@ -1,7 +1,6 @@
 import './index.css'
 import { Route, Routes, BrowserRouter } from 'react-router-dom'
 import ReactGA from "react-ga4";
-import { ModalProvider } from './context/ModalProvider';
 import { lazy, Suspense, useEffect } from 'react';
 import { whenIdle } from './lib/whenIdle';
 
@@ -20,14 +19,12 @@ function App() {
 	return (
 		<>
 			<BrowserRouter>
-				<ModalProvider>
 					{/* no Loader fallback - LoaderGate already shows the only loader */}
 					<Suspense fallback={null}>
 						<Routes>
 							<Route path='/' element={<Portfolio/>}/>
 						</Routes>
 					</Suspense>
-				</ModalProvider>
 			</BrowserRouter>
 		</>
 	)

@@ -2,15 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-    background-color: rgb(0, 3, 25);
-    font-family: 'inter';
+/* Semantic tokens - same names as the Figma "Color" collection (WEB code syntax) */
+:root {
+    --color-bg-page: #000319;
+    --color-bg-surface: #050a24;
+    --color-bg-raised: #0b1230;
+    --color-bg-overlay: #141c3d;
+    --color-text-primary: #f7f9ff;
+    --color-text-body: #dbeafe;
+    --color-text-muted: #8695b5;
+    --color-text-disabled: #5d6a88;
+    --color-text-accent: #cbaef9;
+    --color-border-subtle: #1f2850;
+    --color-border-default: #2e3864;
+    --color-border-accent: #8463e6;
+    --color-brand-start: #e2cbff;
+    --color-brand-end: #393bb2;
+    --nav-height: 72px;
 }
 
-/* Scrollbar - Firefox */
 html {
     scrollbar-width: thin;
-    scrollbar-color: #6d4fa3 rgb(0, 3, 25);
+    scrollbar-color: #5f45d4 var(--color-bg-page);
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    background-color: var(--color-bg-page);
+    color: var(--color-text-body);
+    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+    background: rgba(132, 99, 230, 0.45);
+    color: #f7f9ff;
 }
 
 /* Scrollbar - Chrome / Edge / Safari */
@@ -20,24 +49,42 @@ html {
 }
 
 ::-webkit-scrollbar-track {
-    background: rgb(0, 3, 25);
+    background: var(--color-bg-page);
 }
 
 ::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, #E2CBFF 0%, #393BB2 100%);
-    border: 2px solid rgb(0, 3, 25);
+    background: linear-gradient(180deg, var(--color-brand-start) 0%, var(--color-brand-end) 100%);
+    border: 2px solid var(--color-bg-page);
     border-radius: 9999px;
 }
 
-::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(180deg, #cbaeF9 0%, #4c4fd6 100%);
-}
-
 ::-webkit-scrollbar-corner {
-    background: rgb(0, 3, 25);
+    background: var(--color-bg-page);
 }
 
-/* Hide scrollbar but keep scrolling (swipe carousels) */
+@layer base {
+    :focus-visible {
+        outline: 2px solid #cbaef9;
+        outline-offset: 3px;
+    }
+}
+
+@layer components {
+    /* Page gutters and max width shared by every section (1440 frame, 1200 content) */
+    .container-page {
+        @apply mx-auto w-full max-w-[1200px] px-5 md:px-8;
+    }
+
+    .section {
+        @apply border-t border-line-subtle py-20 md:py-28 lg:py-32;
+    }
+
+    /* Workspace photo: the Figma image filter, cooled and desaturated to sit in the violet palette */
+    .photo-cool {
+        filter: saturate(0.55) brightness(0.85) hue-rotate(-12deg) contrast(1.05);
+    }
+}
+
 @layer utilities {
     .no-scrollbar {
         scrollbar-width: none;
@@ -45,5 +92,18 @@ html {
 
     .no-scrollbar::-webkit-scrollbar {
         display: none;
+    }
+
+    /* fades the sides of the marquee tracks */
+    .mask-fade-x {
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+        mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    }
+
+    .text-gradient-brand {
+        background: linear-gradient(100deg, #efe6ff 0%, #cbaef9 45%, #8463e6 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
     }
 }

@@ -11,14 +11,14 @@ export function ImagePlaceholder({ broken = false, className }: { broken?: boole
     return (
         <div
             className={cn(
-                "absolute inset-0 flex flex-col items-center justify-center gap-2 animate-shimmer bg-[length:200%_100%] bg-[linear-gradient(110deg,#0f172a_8%,#1e293b_18%,#0f172a_33%)]",
+                "absolute inset-0 flex flex-col items-center justify-center gap-2 animate-shimmer bg-[length:200%_100%] bg-[linear-gradient(110deg,#0b1230_8%,#141c3d_18%,#0b1230_33%)]",
                 className
             )}
         >
             {broken && (
                 <>
-                    <MdOutlineBrokenImage className="text-4xl text-slate-500 animate-pulse" />
-                    <span className="text-xs text-slate-500">Preview unavailable</span>
+                    <MdOutlineBrokenImage className="text-4xl text-fg-disabled animate-pulse" />
+                    <span className="text-xs text-fg-disabled">Preview unavailable</span>
                 </>
             )}
         </div>
@@ -45,7 +45,7 @@ export function ProjectImage({ src, alt, className, imgClassName }: ProjectImage
     }, [src]);
 
     return (
-        <div className={cn("relative overflow-hidden rounded-lg bg-slate-900", className)}>
+        <div className={cn("relative overflow-hidden rounded-lg bg-raised", className)}>
             {status !== "loaded" && <ImagePlaceholder broken={status === "error"} />}
             {src && status !== "error" && (
                 <img

@@ -1,5 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { whenIdle } from "../lib/whenIdle";
+import Nav from "./layout/Nav";
+import Footer from "./layout/Footer";
 
 // Starts downloading as soon as this module loads, so the hero is ready when the loader lifts.
 const landingPageModule = import("./LandingPageComponent/LandingPage");
@@ -19,6 +21,8 @@ export default function Portfolio() {
 
     return (
         <>
+            <Nav />
+            <main>
             <LandingPage />
             {/* own boundary: while these load, the hero above stays on screen */}
             {showSections && (
@@ -26,8 +30,10 @@ export default function Portfolio() {
                     <CarrerHistory />
                     <Projects />
                     <Contact />
+                    <Footer />
                 </Suspense>
             )}
+            </main>
         </>
     )
 };

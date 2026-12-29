@@ -1,336 +1,216 @@
-'use client'
-
-import { useEffect, useState } from "react";
-import { MotionUp } from "../../assets/Animations/Motionup";
-import setupImage from '../../assets/images/SetupImage.png';
-import { FaGithub, FaTwitter, FaInstagram, FaLinkedinIn } from "react-icons/fa";
-import { getSocialLinks, sendEmail } from "../../api/routes/ContactRoute";
+import { ChangeEvent, FormEvent, InputHTMLAttributes, TextareaHTMLAttributes, useEffect, useRef, useState } from "react";
 import { IoSendSharp } from "react-icons/io5";
+import { Bounce, ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import { getSocialLinks, sendEmail } from "../../api/routes/ContactRoute";
 import { contactInfoType } from "../../types/contactType";
 import { cn } from "../../lib/utils";
-import { Bounce, ToastContainer, toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
-import { LabelInputContainer } from "./LabelInputContainer";
-import { Label } from "./Label";
-import { Input, Textarea } from "./Input";
+import { trackPointer, useReveal } from "../../lib/gsap";
+import { SectionHeader } from "../ui/SectionHeader";
+import { Button } from "../ui/Button";
+import { GlowingEffect } from "../ui/aceternity/GlowingEffect";
+
+const EMPTY_FORM: contactInfoType = { name: "", email: "", subject: "", message: "" };
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+type SocialLink = { title: string; url: string };
 
 export default function Contact() {
+    const sectionRef = useRef<HTMLElement>(null);
+    const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
+    const [form, setForm] = useState<contactInfoType>(EMPTY_FORM);
+    const [sending, setSending] = useState(false);
+    const [sent, setSent] = useState(false);
 
-    const contactObject: contactInfoType = {
-        name: "",
-        email: "",
-        subject: "",
-        message: ""
-    }
-
-    const [socialLinks, setsocialLinks] = useState([])
-    const [contactDetails, setContactDetails] = useState<contactInfoType>(contactObject)
-    const [enableSubmit, setEnableSubmit] = useState<boolean>(true)
-    const [enableLoader, setEnableLoader] = useState<boolean>(false)
+    useReveal(sectionRef, [socialLinks.length]);
 
     useEffect(() => {
+        getSocialLinks()
+            .then((response: { data?: unknown } | undefined) => {
+                if (Array.isArray(response?.data)) setSocialLinks(response.data as SocialLink[]);
+            })
+            .catch(() => null);
+    }, []);
 
-        const getSocialLinksData = async () => {
+    const isValid =
+        form.name.trim() !== "" && form.message.trim() !== "" && EMAIL_PATTERN.test(form.email.trim());
 
-            const socialLinksResponse: any = await getSocialLinks().catch(() => null)
-            if (Array.isArray(socialLinksResponse?.data)) setsocialLinks(socialLinksResponse.data)
-
-        }
-
-        getSocialLinksData()
-    }, [])
-
-    const handleAddContact = (e: any) => {
-        const { id, value } = e.target;
-        setContactDetails(prevState => ({
-            ...prevState,
-            [id]: value
-        }));
+    const update = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        const { id, value } = event.target;
+        setForm((previous) => ({ ...previous, [id]: value }));
     };
 
-    useEffect(() => {
+    const handleSubmit = async (event: FormEvent) => {
+        event.preventDefault();
+        if (!isValid || sending) return;
+        setSending(true);
 
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        const promise = sendEmail(form);
+        toast.promise(promise, {
+            pending: "Sending your message…",
+            success: "Message sent — I'll reply within 24 hours.",
+            error: "Couldn't send that. Please try again.",
+        });
 
-        const isValid = (
-            contactDetails.name.trim() !== '' &&
-            contactDetails.email.trim() !== '' &&
-            contactDetails.message.trim() !== '' &&
-            emailRegex.test(contactDetails.email.trim())
-        );
-
-        setEnableSubmit(!isValid);
-        
-    }, [contactDetails]);
-
-    const handleSubmit = async() => {
-        setEnableLoader(true)
-
-        const promise = sendEmail(contactDetails);
-
-        toast.promise(
-            promise,
-            {
-                pending: 'Sending email...',
-                success: 'Email sent successfully!',
-                error: 'Failed to send email. Please try again. 🤯',
-            }
-        );
-    
         try {
-            const response = await promise
-
-            if(response && response.status === 200) {
-                setContactDetails({...contactObject});
+            const response = await promise;
+            if (response && response.status === 200) {
+                setForm({ ...EMPTY_FORM });
+                setSent(true);
+                window.setTimeout(() => setSent(false), 3500);
             }
         } catch {
-            // toast.promise already shows the error message
+            // toast.promise already shows the error
         } finally {
-            setEnableLoader(false)
+            setSending(false);
         }
-        
-    }
-
-    const getSocialIcons = (title: string) => {
-        switch (title) {
-            case "GitHub":
-                return <FaGithub size={30} />;
-            case "Twitter":
-                return <FaTwitter size={30} />;
-            case "Instagram":
-                return <FaInstagram size={30} />;
-            default:
-                return <FaLinkedinIn size={30} />;
-        }
-    };
-
-    const getIconColors = (title: string) => {
-        switch (title) {
-            case "GitHub":
-                return "text-gray-200 hover:text-gray-700";
-            case "Twitter":
-                return "text-blue-500 hover:text-blue-700";
-            case "Instagram":
-                return "text-pink-500 hover:text-pink-700";
-            default:
-                return "text-blue-500 hover:text-blue-700";
-        }
-    };
-
-    const BottomGradient = () => {
-        return (
-            <>
-                <span className="group-hover/btn:opacity-100 block transition duration-500 opacity-0 absolute h-px w-full -bottom-px inset-x-0 bg-gradient-to-r from-transparent via-cyan-500 to-transparent" />
-                <span className="group-hover/btn:opacity-100 blur-sm block transition duration-500 opacity-0 absolute h-px w-1/2 mx-auto -bottom-px inset-x-10 bg-gradient-to-r from-transparent via-indigo-500 to-transparent" />
-            </>
-        );
-    };
-
-    const LoadingIcon = () => {
-        return (
-            <svg
-                aria-hidden="true"
-                role="status"
-                className="inline mr-3 w-5 h-5 text-blue-100 animate-spin"
-                viewBox="0 0 100 101"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-            >
-                <path
-                    d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
-                    fill="#E5E7EB"
-                ></path>
-                <path
-                    d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z"
-                    fill="currentColor"
-                ></path>
-            </svg>
-        );
     };
 
     return (
-        <div className="pb-10" id="contact">
-            <div className="max-w-6xl w-full mx-auto px-4">
-                <MotionUp delay={0.1}>
-                    <h2 className="text-center font-bold text-3xl text-blue-100 relative z-20">
-                        Let's Have a Chat
-                    </h2>
-                    <div className="flex sm:flex-nowrap flex-wrap mt-6 sm:mt-12">
-                        <div
-                            className="order-2 sm:order-1 w-full md:w-[60%]  rounded-lg overflow-hidden sm:mr-10 p-5 md:p-10 flex items-end justify-start relative"
-                            style={{
-                                background: `linear-gradient(90deg, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0.70) 100%), url('${setupImage}')`,
-                                backgroundSize: "cover",
-                                backgroundPosition: "center",
-                                backgroundRepeat: "no-repeat",
-                            }}
-                        >
-                            <div className="relative flex flex-wrap justify-center items-center w-full shadow-md">
-                                <div className="w-full px-6">
-                                    <h6 className="text-blue-100 italic font-bold text-xl uppercase">
-                                        Persistence drives <span className="text-purple-400">success.</span>
-                                    </h6>
-                                </div>
+        <section ref={sectionRef} className="section" id="contact">
+            <div className="container-page grid gap-14 lg:grid-cols-[1fr_1fr] lg:gap-20">
+                <div>
+                    <SectionHeader
+                        index="05"
+                        eyebrow="Contact"
+                        title="Let's have a chat."
+                        lede="Leave your email and I'll get back to you within 24 hours."
+                    />
 
-                                <div className="w-full lg:w-1/2 px-6 mt-4">
-                                    <h6 className="title-font font-semibold text-blue-100  tracking-widest text-xs">
-                                        EMAIL
-                                    </h6>
-                                    <a
-                                        href={`mailto:goldandgold1002@gmail.com`}
-                                        className="text-blue-100 leading-relaxed"
-                                    >
-                                        goldandgold1002@gmail.com
-                                    </a>
-                                </div>
-
-                                <div className="w-full lg:w-1/2 px-6 mt-4">
-                                    <h6 className="title-font font-semibold text-blue-100 tracking-widest text-xs">
-                                        WORKING HOURS
-                                    </h6>
-                                    <p className="text-blue-100 leading-relaxed">
-                                        9:00 AM - 6:00 PM
-                                    </p>
-                                </div>
-
-                                <div className="w-full lg:w-1/2 px-6 mt-4">
-                                    <h6 className="title-font font-semibold text-blue-100  tracking-widest text-xs">
-                                        ADDRESS
-                                    </h6>
-                                    <p className="mt-1 text-blue-100 leading-relaxed">
-                                        TamilNadu, India
-                                    </p>
-                                </div>
-
-                                <div className="w-full lg:w-1/2 px-6 mt-4 gap-2 sm:mt-8 flex items-center">
-                                    {socialLinks.map((item: any) => (
-                                        <a
-                                            key={item.title}
-                                            href={item.url}
-                                            target="_blank"
-                                            className={`inline-flex items-center mr-4 ${getIconColors(
-                                                item.title
-                                            )}`}
-                                        >
-                                            {getSocialIcons(item.title)}
-                                        </a>
-                                    ))}
-                                </div>
-                            </div>
+                    <dl className="mt-12 space-y-6">
+                        <div data-reveal>
+                            <dt className="text-label-s uppercase text-fg-muted">Email</dt>
+                            <dd className="mt-1.5">
+                                <a
+                                    href="mailto:goldandgold1002@gmail.com"
+                                    className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat text-body-l text-fg transition-[background-size] duration-500 hover:bg-[length:100%_1px]"
+                                >
+                                    goldandgold1002@gmail.com
+                                </a>
+                            </dd>
                         </div>
+                        <div data-reveal>
+                            <dt className="text-label-s uppercase text-fg-muted">Working hours</dt>
+                            <dd className="mt-1.5 text-body-l text-fg">9:00 AM — 6:00 PM</dd>
+                        </div>
+                        <div data-reveal>
+                            <dt className="text-label-s uppercase text-fg-muted">Based in</dt>
+                            <dd className="mt-1.5 text-body-l text-fg">Tamil Nadu, India</dd>
+                        </div>
+                    </dl>
 
-                        <div className="order-1 sm:order-2 w-full md:w-[40%] flex flex-col md:ml-auto mt-8 md:mt-0">
-                            <div className="relative">
-                                <h6 className="text-center text-blue-100 font-semibold mb-5">
-                                    Leave your email and I will get back to you within 24 hours
-                                </h6>
-
-                                <LabelInputContainer>
-                                    <Label htmlFor="name">
-                                        Name
-                                    </Label>
-                                    <Input
-                                        id="name"
-                                        placeholder="Amrith Gold"
-                                        type="text"
-                                        value={contactDetails.name}
-                                        onChange={(e: any) => handleAddContact(e)}
-                                    />
-                                </LabelInputContainer>
-
-                                <LabelInputContainer>
-                                    <Label htmlFor="email">
-                                        Email
-                                    </Label>
-                                    <Input
-                                        id="email"
-                                        placeholder="goldandgold1002@gmail.com"
-                                        type="email"
-                                        value={contactDetails.email}
-                                        onChange={(e: any) => handleAddContact(e)}
-                                    />
-                                </LabelInputContainer>
-
-                                <LabelInputContainer>
-                                    <Label htmlFor="subject">
-                                        Subject
-                                    </Label>
-                                    <Input
-                                        id="subject"
-                                        placeholder="Want to build a website"
-                                        type="text"
-                                        value={contactDetails.subject}
-                                        onChange={(e: any) => handleAddContact(e)}
-                                    />
-                                </LabelInputContainer>
-
-                                <LabelInputContainer>
-                                    <Label htmlFor="message">
-                                        Message
-                                    </Label>
-                                    <Textarea
-                                        id="message"
-                                        rows={3}
-                                        className="resize-none"
-                                        placeholder="Looking for a proficient software developer skilled in React and Node.js for a specific project"
-                                        value={contactDetails.message}
-                                        onChange={(e: any) => handleAddContact(e)}
-                                    />
-                                </LabelInputContainer>
-                                
-                                {/* hover hint while disabled - the wrapper owns the hover, since a disabled button gets no mouse events */}
-                                <div className="group/tip relative">
-                                    <button
-                                        className={cn("group/btn relative h-12 w-full shadow-[0px_1px_0px_0px_var(--zinc-800)_inset,0px_-1px_0px_0px_var(--zinc-800)_inset] animate-shimmer items-center justify-center rounded-md border border-slate-800 bg-[linear-gradient(110deg,#000103,45%,#1e2631,55%,#000103)] bg-[length:200%_100%] px-6 font-medium transition-colors focus:outline-none", 
-                                        { "text-slate-500": enableSubmit, "text-slate-200": !enableSubmit,})}
-                                        type="submit"
-                                        disabled={enableSubmit}
-                                        onClick={() => {
-                                            handleSubmit()
-                                        }}
+                    {socialLinks.length > 0 && (
+                        <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-3" data-reveal>
+                            {socialLinks.map((link) => (
+                                <li key={link.title}>
+                                    <a
+                                        href={link.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="group inline-flex items-center gap-1 text-label-m text-fg-accent transition-colors hover:text-violet-200"
                                     >
-                                        <span className="flex w-full justify-center items-center gap-2">
-                                            Submit 
-                                            {!enableLoader ?
-                                                <IoSendSharp />
-                                                :
-                                                <LoadingIcon />
-                                            }
+                                        {link.title}
+                                        <span aria-hidden="true" className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5">
+                                            ↗
                                         </span>
-                                        {!enableSubmit &&
-                                            <BottomGradient />
-                                        }
-                                    </button>
-                                    {enableSubmit && (
-                                        <span
-                                            role="tooltip"
-                                            className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-black/85 px-2 py-1.5 text-sm text-white opacity-0 shadow-lg transition-opacity duration-200 group-hover/tip:opacity-100"
-                                        >
-                                            Enter data to enable the button...😊
-                                            <span className="absolute left-1/2 top-full -translate-x-1/2 border-[5px] border-transparent border-t-black/85" />
-                                        </span>
-                                    )}
-                                </div>
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
 
-                                <div className="bg-gradient-to-r from-transparent via-neutral-700 to-transparent my-10 sm:my-5 h-[1px] w-full" />
-                            </div>
+                <form
+                    data-reveal
+                    data-reveal-delay="0.1"
+                    onSubmit={handleSubmit}
+                    onPointerMove={trackPointer}
+                    noValidate
+                    className="group/form relative self-start rounded-token-lg border border-line-subtle bg-surface p-6 shadow-card sm:p-8"
+                >
+                    <GlowingEffect borderWidth={2} spread={50} proximity={96} />
+                    <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-500 group-hover/form:opacity-100"
+                        style={{ background: "radial-gradient(500px circle at var(--mx) var(--my), rgba(132,99,230,0.08), transparent 60%)" }}
+                    />
+                    <div className="relative space-y-5">
+                        <Field label="Name" id="name">
+                            <TextInput id="name" autoComplete="name" placeholder="Your name" value={form.name} onChange={update} required />
+                        </Field>
+                        <Field label="Email" id="email">
+                            <TextInput id="email" type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={update} required />
+                        </Field>
+                        <Field label="Subject" id="subject" optional>
+                            <TextInput id="subject" placeholder="What's it about?" value={form.subject} onChange={update} />
+                        </Field>
+                        <Field label="Message" id="message">
+                            <TextArea id="message" rows={4} placeholder="Tell me about the project…" value={form.message} onChange={update} required />
+                        </Field>
+
+                        {/* the wrapper owns the hover hint, since a disabled button gets no mouse events */}
+                        <div className="group/tip relative pt-1">
+                            <Button type="submit" disabled={!isValid || sending} className="w-full">
+                                {sent ? (
+                                    <>Message sent ✓</>
+                                ) : (
+                                    <>
+                                        {sending ? "Sending…" : "Send message"}
+                                        {sending ? (
+                                            <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                                        ) : (
+                                            <IoSendSharp aria-hidden="true" className="transition-transform duration-300 group-hover/button:translate-x-1" />
+                                        )}
+                                    </>
+                                )}
+                            </Button>
+                            {!isValid && (
+                                <span
+                                    role="tooltip"
+                                    className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-token-sm border border-line-subtle bg-overlay px-3 py-1.5 text-body-s text-fg-body opacity-0 shadow-card transition duration-200 group-hover/tip:translate-y-0 group-hover/tip:opacity-100"
+                                >
+                                    Add your name, a valid email and a message
+                                </span>
+                            )}
                         </div>
                     </div>
-                </MotionUp>
+                </form>
             </div>
+
             <ToastContainer
                 position="bottom-right"
                 autoClose={5000}
-                hideProgressBar={false}
                 newestOnTop={false}
                 closeOnClick
-                rtl={false}
                 pauseOnFocusLoss={false}
                 draggable
                 pauseOnHover={false}
                 theme="dark"
-                transition= {Bounce}
+                transition={Bounce}
             />
+        </section>
+    );
+}
+
+function Field({ label, id, optional, children }: { label: string; id: string; optional?: boolean; children: React.ReactNode }) {
+    return (
+        <div className="flex flex-col gap-2">
+            <label htmlFor={id} className="flex items-baseline justify-between text-label-m text-fg-body">
+                {label}
+                {optional && <span className="text-[0.75rem] text-fg-disabled">Optional</span>}
+            </label>
+            {children}
         </div>
-    )
-};
+    );
+}
+
+const fieldClasses =
+    "w-full rounded-token-md border border-line-subtle bg-page px-3.5 text-body-m text-fg placeholder:text-fg-disabled transition-[border-color,box-shadow] duration-300 hover:border-line focus:border-violet-300 focus:outline-none focus:ring-4 focus:ring-violet-300/15";
+
+function TextInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+    return <input type="text" className={cn(fieldClasses, "h-11", className)} {...props} />;
+}
+
+function TextArea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+    return <textarea className={cn(fieldClasses, "resize-none py-3", className)} {...props} />;
+}

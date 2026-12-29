@@ -93,6 +93,18 @@ const config = {
             "offset-distance": "100%",
           },
         },
+        drift: {
+          '0%, 100%': { transform: 'translate3d(0, 0, 0) scale(1)' },
+          '33%': { transform: 'translate3d(6%, 8%, 0) scale(1.08)' },
+          '66%': { transform: 'translate3d(-4%, 4%, 0) scale(0.95)' },
+        },
+        scrollcue: {
+          '0%': { transform: 'translateY(-100%)' },
+          '100%': { transform: 'translateY(200%)' },
+        },
+        marquee: {
+          to: { transform: 'translateX(-50%)' },
+        },
         rotateSlow: {
           '0%': { transform: 'rotate(0deg)' },
           '100%': { transform: 'rotate(360deg)' },
@@ -155,10 +167,63 @@ const config = {
       },
       shimmer: 'shimmer 1.5s infinite linear',
       boxShadow: {
+        'glow-accent': '0 0 0 4px rgba(203,174,249,0.18), 0 0 16px rgba(203,174,249,0.6)',
+        'glow-soft': '0 0 48px rgba(203,174,249,0.25)',
+        card: '0 8px 24px rgba(0,0,0,0.45)',
+        lifted: '0 24px 48px rgba(0,0,0,0.55)',
         input: `0px 2px 3px -1px rgba(0,0,0,0.1), 0px 1px 0px 0px rgba(25,28,33,0.02), 0px 0px 0px 1px rgba(25,28,33,0.08)`,
       },
+      // Mirrors the Figma file's Primitives + Color collections (docs/DESIGN-TOKENS.md)
       colors: {
-        'custom-purple-icon': '#cbaeF9'
+        'custom-purple-icon': '#cbaeF9',
+        ink: {
+          900: '#000319', 800: '#050a24', 700: '#0b1230', 600: '#141c3d',
+          500: '#1f2850', 400: '#2e3864', 300: '#44507e',
+        },
+        violet: {
+          100: '#efe6ff', 200: '#e2cbff', 300: '#cbaef9', 400: '#a989f0',
+          500: '#8463e6', 600: '#5f45d4', 700: '#393bb2', 800: '#2a2b84',
+        },
+        paper: { 50: '#f7f9ff', 100: '#dbeafe', 200: '#afc0de', 300: '#8695b5', 400: '#5d6a88' },
+        // semantic aliases
+        page: 'var(--color-bg-page)',
+        surface: 'var(--color-bg-surface)',
+        raised: 'var(--color-bg-raised)',
+        overlay: 'var(--color-bg-overlay)',
+        fg: {
+          DEFAULT: 'var(--color-text-primary)',
+          body: 'var(--color-text-body)',
+          muted: 'var(--color-text-muted)',
+          disabled: 'var(--color-text-disabled)',
+          accent: 'var(--color-text-accent)',
+        },
+        line: {
+          subtle: 'var(--color-border-subtle)',
+          DEFAULT: 'var(--color-border-default)',
+          accent: 'var(--color-border-accent)',
+        },
+      },
+      fontFamily: {
+        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      },
+      // Text styles from Figma: [size, { lineHeight, letterSpacing }]
+      fontSize: {
+        'display-xl': ['4.5rem', { lineHeight: '1.04', letterSpacing: '-0.02em', fontWeight: '900' }],
+        'display-l': ['3.5rem', { lineHeight: '1.08', letterSpacing: '-0.015em', fontWeight: '900' }],
+        'display-m': ['2.5rem', { lineHeight: '1.12', letterSpacing: '-0.01em', fontWeight: '800' }],
+        'heading-l': ['2rem', { lineHeight: '1.2', letterSpacing: '-0.005em', fontWeight: '700' }],
+        'heading-m': ['1.5rem', { lineHeight: '1.3', letterSpacing: '-0.0025em', fontWeight: '700' }],
+        'heading-s': ['1.125rem', { lineHeight: '1.4', fontWeight: '600' }],
+        'body-l': ['1.125rem', { lineHeight: '1.6' }],
+        'body-m': ['1rem', { lineHeight: '1.65' }],
+        'body-s': ['0.875rem', { lineHeight: '1.6' }],
+        'label-m': ['0.875rem', { lineHeight: '1.2', letterSpacing: '0.02em', fontWeight: '500' }],
+        'label-s': ['0.75rem', { lineHeight: '1.2', letterSpacing: '0.08em', fontWeight: '600' }],
+      },
+      borderRadius: {
+        'token-sm': '6px',
+        'token-md': '12px',
+        'token-lg': '20px',
       },
     },
   },
