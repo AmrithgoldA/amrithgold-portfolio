@@ -38,6 +38,9 @@ function Hero() {
             // The page mounts while the boot loader is still dissolving, so this starts right away.
             // The title stays split: per-letter boxes drop kerning, so undoing it would visibly tighten the line.
             const titleSplit = SplitText.create(title, { type: "lines,words,chars", mask: "lines" });
+            // Each mask is one tight line high, which cuts the bottom off letters like "g" and "p".
+            // Extend it downward and pull the next line up by the same amount, so the layout doesn't move.
+            gsap.set(titleSplit.masks, { paddingBottom: "0.12em", marginBottom: "-0.12em" });
             const ledeSplit = SplitText.create(lede, { type: "lines", mask: "lines" });
             const photo = portrait.querySelector("img");
 
@@ -147,7 +150,7 @@ function Hero() {
                         ref={titleRef}
                         className="mt-6 text-[2.5rem] font-black leading-[1.06] tracking-[-0.02em] text-fg sm:text-display-l lg:text-[4rem] xl:text-display-xl"
                     >
-                        Hi, I'm Amrith Gold&nbsp;—
+                        Hi, I'm Amrith Gold,
                         <br />
                         a self-taught
                         <br />
